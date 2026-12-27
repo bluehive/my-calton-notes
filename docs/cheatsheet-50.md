@@ -61,7 +61,17 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (declare even? (Integer -> Boolean))
     (define (even? n) (if (== 0 (mod n 2)) True False))
     (define answer 42))
+  ;; 結果: 定義のみ (answer = 42)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun even? (n)
+  (zerop (mod n 2)))
+(defparameter answer 42)
+(even? 10) ; => T
+```
 
 - CL対比: CL のファイル全体や `eval-when` に相当する入口。ただし中身は型検査される Coalton 定義だけです。
 - 実行結果: コンパイルが通り、`answer` は CL 側からも値が見えます。
@@ -76,7 +86,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (define x 5)
     (define y (+ x 1)))
+  ;; => y は 6
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defparameter x 5)
+(defparameter y (+ x 1))
+```
 
 - CL対比: `defparameter` / `defconstant` に近いですが、Coalton の値束縛は原則イミュータブルで、再代入 (`setf`) はしません。
 - 実行結果: `y` は `6`。REPL では `(coalton y)` でも読めます。
@@ -95,7 +113,18 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
       (fn (b)
         (fn (c)
           (+ c (* a b))))))
+  ;; (fma 2 3 4) => 10
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun fma (a b c) (+ c (* a b)))
+(defun make-fma (a)
+  (lambda (b)
+    (lambda (c) (+ c (* a b)))))
+(((make-fma 2) 3) 4) ; => 10
+```
 
 - CL対比: CL `defun` と同じく定義した引数個数で呼びます。少ない引数で呼ぶ部分適用は Coalton にはありません (`(+ 2)` のような書き方もできません。項目5参照)。
 - 実行結果: `(coalton (fma 2 3 4))` は `10`。`(((make-fma 2) 3) 4)` も `10` です。
@@ -110,7 +139,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (declare add2 (Integer -> Integer))
     (define (add2 x) (+ x 2)))
+  ;; (add2 3) => 5
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(declaim (ftype (function (integer) integer) add2))
+(defun add2 (x) (+ x 2))
+```
 
 - CL対比: CL の `(declaim (ftype ...))` に相当しますが、Coalton では型の食い違いはコンパイルエラーになります。
 - 実行結果: 宣言と定義が食い違うと型エラーで止まります。
@@ -125,7 +162,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (define inc-all (map (fn (x) (+ x 1)) (make-list 1 2 3)))
     (define inc-all2 (map ƒx.(+ x 1) (make-list 1 2 3))))
+  ;; inc-all, inc-all2 => (2 3 4)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(mapcar (lambda (x) (+ x 1)) '(1 2 3)) ; => (2 3 4)
+```
 
 - CL対比: CL の `(lambda (x) ...)` に対応します。ただし Coalton 側では `lambda` という名前の束縛を仮定しません。
 - 実行結果: どちらも `(2 3 4)` です (List)。公式ガイドでは `[1 2 3 4]` のような Seq リテラル (項目17・25) でも例示されます。REPL で短縮形を含む断片を評価する前に、`(in-package #:coalton-user)` の後に `(named-readtables:in-readtable coalton:coalton)` を評価してリードテーブルを有効化してください。`.ct` ファイルでは先頭の `in-readtable` で有効化済みです (`examples/cheatsheet.ct` の `cs-inc-all-short` で確認済み)。
@@ -144,7 +188,16 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
       (let ((even? (fn (n) (if (== n 0) True (odd? (- n 1)))))
             (odd?  (fn (n) (if (== n 0) False (even? (- n 1))))))
         (even? 10))))
+  ;; even-demo => True
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(labels ((even? (n) (if (zerop n) t (odd? (1- n))))
+         (odd? (n) (if (zerop n) nil (even? (1- n)))))
+  (even? 10)) ; => T
+```
 
 - CL対比: CL `let` は初期化式の中で他の束縛が見えませんが、Coalton のブロック `let` は `labels` に近く、関数束縛の相互再帰ができます。値束縛の逐次参照はブロック `let` の仕事ではありません。
 - 実行結果: `even-demo` は `True` です。逐次束縛の例は項目7 (`cs-let-demo` はフラット形で実装し、戻り値 `5` を確認済み)。
@@ -161,7 +214,17 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (define (sum-tuple t)
       (let (Tuple a b) = t)
       (+ a b)))
+  ;; (sum-tuple (Tuple 3 4)) => 7
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+;; CLでは組をリストで表すことが多い
+(defun sum-tuple (pair)
+  (destructuring-bind (a b) pair (+ a b)))
+(sum-tuple '(3 4)) ; => 7
+```
 
 - CL対比: CL の `let` の束縛リストを平らにした書き方に近いですが、意味は「以降の文に対する束縛」です。ブロック `let` (項目6) とは別物として区別してください。
 - 実行結果: `(sum-tuple (Tuple 3 4))` は `7` です。
@@ -179,7 +242,18 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
       (cond ((>= n 90) "A")
             ((>= n 80) "B")
             (True "C"))))
+  ;; (grade 95) => "A"
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun grade (n)
+  (cond ((>= n 90) "A")
+        ((>= n 80) "B")
+        (t "C")))
+(grade 95) ; => "A"
+```
 
 - CL対比: CL の `cond` と似ていますが、条件が `Boolean` で型検査されます。`when` は値を返す用途には使わず、副作用専用にするのが推奨です。
 - 実行結果: `(grade 95)` は `"A"`、`(grade 50)` は `"C"` です。
@@ -198,7 +272,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (declare five Integer)
     (define five (the Integer 5)))
+  ;; five => 5 (Integer)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defparameter five 5) ; CLのリテラルは実装依存の整数型
+```
 
 - CL対比: CL の数値リテラルは実装依存の型でほぼ決まりますが、Coalton は型変数として残り、必要に応じて `the` で固定します。
 - 実行結果: `five` は `Integer` の `5` です。
@@ -214,7 +295,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (declare half-int (Integer -> Integer))
     (define (half-int n)
       (floor (the Fraction (/ (fromInt n) 2)))))
+  ;; (half-int 7) => 3
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun half-int (n) (floor n 2))
+(half-int 7) ; => 3
+```
 
 - CL対比: CL の `/` は常に数値を返しますが、Coalton の `/` は型クラス演算で、ゼロ除算は実行時エラーになります。
 - 実行結果: `(half-int 7)` は `3` です。`(coalton (/ 1 2))` は文脈の既定で `0.5d0` になります。
@@ -229,7 +318,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (define ok True)
     (define ng False))
+  ;; ok => True、ng => False
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defparameter ok t)
+(defparameter ng nil)
+```
 
 - CL対比: CL では真は `T`、偽は `NIL` です。Coalton の `True` は REPL 表示でも `T` とは区別されます。
 - 実行結果: REPL では真は `COMMON-LISP:T` と表示されることがありますが、ソース上は `True` と書きます。
@@ -244,7 +341,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (declare cat (String * String -> String))
     (define (cat a b) (<> a b)))
+  ;; (cat "a" "b") => "ab"
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(concatenate 'string "a" "b") ; => "ab"
+```
 
 - CL対比: CL の `concatenate` / `format` に対して、Coalton は演算子で結合します。
 - 実行結果: `(cat "a" "b")` は `"ab"` です。
@@ -262,7 +366,16 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     ;; (five) と呼ぶ (引数なし)。Unit -> T の関数は (f Unit) と書く
     (declare always-one (Unit -> Integer))
     (define (always-one _) 1))
+  ;; (five) => 5、(always-one Unit) => 1
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun five () 5)
+(defun always-one (u) (declare (ignore u)) 1)
+(five) ; => 5
+```
 
 - CL対比: CL の引数なし関数 `(defun five ())` の感覚は `(Void -> ...)` に、CL の `(values)` (値なし) と `nil`/値ありの区別は型の区別に対応します。
 - 実行結果: `(five)` は `5`。`(always-one Unit)` は `1` です。
@@ -280,7 +393,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     ;; 明示的な forall (暗黙量化と同じ意味だが型変数が本体で使える)
     (declare keep-second (forall (:left :right) :left * :right -> :right))
     (define (keep-second _x y) y))
+  ;; (id 1) => 1、(id "x") => "x"
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun id (x) x) ; CLでは単一の動的な型で扱う
+```
 
 - CL対比: CL の `deftype` のパラメータに相当しますが、Coalton では関数の型に直接書けます。
 - 実行結果: `(id 1)` も `(id "x")` も通り、それぞれの型で使えます (`cs-id` で確認済み)。
@@ -298,7 +418,16 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
       (if (== a b) "equal" "not equal"))
     ;; キーワード引数: 定義は (name &key (kw default))、型は位置引数の後ろに &key の尾
     (declare render-line (Integer &key (:width Integer) (:pad String) -> String)))
+  ;; (is-eql 1 1) => "equal" (render-line は型宣言のみ)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun is-eql (a b)
+  (if (eql a b) "equal" "not equal"))
+(is-eql 1 1) ; => "equal"
+```
 
 - CL対比: CL の型指定に相当する情報量ですが、制約 (型クラス) まで型に書ける点が決定的に違います。キーワード引数は CL の `&key` と似ていますが、全キーワードパラメータに初期値が必要です。
 - 実行結果: `(is-eql 1 1)` は `"equal"` です。`Eq` を持たない型では型エラーになります。キーワード引数は省略時は初期値が使われます。
@@ -314,7 +443,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (define-type-alias Score Integer)
     (declare score-label (Score -> String))
     (define (score-label n) (into n)))
+  ;; (score-label 42) => "42"
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun score-label (n) (princ-to-string n))
+(score-label 42) ; => "42"
+```
 
 - CL対比: CL の `deftype` (別名) に近いですが、変換の保証 (`Into` クラスがある型同士) まで型で検査されます。
 - 実行結果: `(score-label 42)` は `"42"` です。
@@ -334,7 +471,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (define inc-all (map (fn (x) (+ x 1)) (make-list 1 2 3)))
     (define nums [2 3 4 5])
     (define nums2 (map ƒx.(+ 2 x) nums)))
+  ;; inc-all => (2 3 4)、nums2 => #<SEQ [4 5 6 7]>
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(mapcar (lambda (x) (+ x 1)) '(1 2 3)) ; => (2 3 4)
+```
 
 - CL対比: CL `mapcar` に相当しますが、戻り型と要素型が型検査されます。
 - 実行結果: List 版は `(2 3 4)` です。Seq 版は `#<SEQ [4 5 6 7]>` のように表示されます。
@@ -350,7 +494,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (declare evens ((List Integer) -> (List Integer)))
     (define (evens xs)
       (filter (fn (x) (== 0 (mod x 2))) xs)))
+  ;; (evens (make-list 1 2 3 4)) => (2 4)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(remove-if-not (lambda (x) (zerop (mod x 2))) '(1 2 3 4)) ; => (2 4)
+```
 
 - CL対比: CL `remove-if-not` に相当します。
 - 実行結果: `(evens (make-list 1 2 3 4))` は `(2 4)` です (`cs-evens` で確認済み)。
@@ -369,7 +520,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
         (match rest
           ((Nil) acc)
           ((Cons x more) (% (f acc x) more))))))
+  ;; (fold-left + 0 (make-list 1 2 3 4)) => 10 相当
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(reduce #'+ '(1 2 3 4) :initial-value 0) ; => 10
+```
 
 - CL対比: CL `reduce` と似ていますが、初期値の有無と方向を型で固定できます。
 - 実行結果: `(+ 0)` を畳むと合計になります (`cs-sum-list` で確認済み)。
@@ -383,7 +541,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   ```lisp
   (coalton-toplevel
     (define add4 ((compose (fn (x) (+ x 2)) (fn (x) (+ x 2)))) 10))
+  ;; add4 => 14
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+((lambda (x) (+ x 2)) ((lambda (x) (+ x 2)) 10)) ; => 14
+```
 
 - CL対比: CL には標準の合成演算子がありません。Coalton では第一級の値として渡せます。
 - 実行結果: 上の式は `14` です (`cs-add4` で確認済み)。
@@ -397,7 +562,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   ```lisp
   (coalton-toplevel
     (define r (pipe 3 (fn (x) (+ x 1)) (fn (x) (* x 10)))))
+  ;; r => 40
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(* (+ 3 1) 10) ; => 40 (ネストした呼び出しで書く)
+```
 
 - CL対比: CL の `->` 系マクロに近い読みやすさですが、Coalton では型検査されます。
 - 実行結果: `r` は `40` です。
@@ -415,7 +587,16 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
         (match rest
           ((Nil) result)
           ((Cons x more) (% (Cons x result) more))))))
+  ;; (reverse-it (make-list 1 2 3)) => (3 2 1)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(do ((in '(1 2 3) (cdr in))
+     (out nil (cons (car in) out)))
+    ((null in) out)) ; => (3 2 1)
+```
 
 - CL対比: CL の `do` / `tagbody` の蓄積変数パターンに相当しますが、型が付きます。
 - 実行結果: 末尾再帰なので大きなリストでもスタックを増やしません。
@@ -433,7 +614,16 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
           (b <- bx)
           (let c = (+ a b))
           (pure c))))
+  ;; 両方 Some のときのみ Some (合計)。片方でも None なら None
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+;; CLには Optional がないため、nil で代用する例
+(let ((a (first ax)) (b (first bx)))
+  (when (and a b) (+ a b)))
+```
 
 - CL対比: CL に直接の対応はありません。`catch` / `let` の制御の代わりに型で失敗を表します。
 - 実行結果: 両方 `Some` のときだけ `Some` の合計が返ります。
@@ -455,6 +645,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   ;; => 3
   ```
 
+- Common Lisp 対比コード:
+
+```lisp
+(let ((counter 0))
+  (loop while (< counter 3) do (incf counter))
+  counter) ; => 3
+```
+
 - CL対比: CL `loop` / `dotimes` に相当しますが、変数の更新は `Cell` などの可変コンテナを通して行い、束縛は初期化式とステップ式で明示します。純粋な蓄積ループは項目22の `rec` の方が適します。
 - 実行結果: 上の式は `3` です。実験的な `coalton/experimental/loops` の `dotimes` などは、公式ガイドでも実験的として原則 `Unit` を返します。本書では標準の `for` / `rec` を推奨します。
 - 間違いやすい点: ループ変数への再代入を CL の感覚で書くこと。ステップ式で次の値を明示します。また束縛リストを省略しないこと (空でも `()` が必要です)。
@@ -473,7 +671,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (define nums (make-list 1 2 3))   ; List Integer
     (define empty-list Nil)
     (define seq-nums [1 2 3]))        ; Seq 相当のリテラル
+  ;; nums は List Integer (1 2 3)、seq-nums は Seq
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defparameter nums '(1 2 3))
+(defparameter seq-nums #(1 2 3)) ; CLのベクタは Seq 寄り
+```
 
 - CL対比: CL のリストは混合型が普通ですが、Coalton の `List :a` は単一の要素型しか持ちません。Seq は CL のベクタ/シーケンス寄りの型です。
 - 実行結果: `(nums)` の型は `List Integer` です。
@@ -488,7 +694,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (define p (Tuple 1 "one"))
     (define p1 (fst p)))
+  ;; p1 => 1
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defparameter p (cons 1 "one"))
+(car p) ; => 1
+```
 
 - CL対比: CL の複数値 (`values`) とは別で、1つの値として扱えます。
 - 実行結果: `p1` は `1` です。REPL では `#.(TUPLE 1 "one")` と表示されます。
@@ -506,7 +720,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
       (match xs
         ((Cons x _) x)
         ((Nil) 0))))
+  ;; (head-or Nil) => 0、要素があれば先頭
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun head-or (xs)
+  (if xs (car xs) 0))
+```
 
 - CL対比: CL の `nil` による欠損表現の代わりに、存在を型で表します。
 - 実行結果: 空リストでは `0`、先頭があればその値が返ります (`cs-head-or` で確認済み)。
@@ -522,7 +744,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (declare result-demo (Boolean -> (Result String Integer)))
     (define (result-demo success)
       (if success (Ok 42) (Err "ng"))))
+  ;; (result-demo True) => (Ok 42)、False では (Err "ng")
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun result-demo (ok)
+  (if ok (values 42) (error "ng"))) ; CLでは条件システムで失敗を表す
+```
 
 - CL対比: CL の条件システム (`error` / `handler-case`) の代わりに、失敗を値として返します。
 - 実行結果: `(result-demo True)` は `Ok 42`、`False` では `Err "ng"` です。
@@ -538,7 +768,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (define-type (Tree :a)
       (Leaf :a)
       (Branch (Tree :a) (Tree :a))))
+  ;; (Branch (Leaf 1) (Leaf 2)) : (Tree Integer)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+;; 複数コンストラクタの直和型は CL にない
+(defstruct tree-leaf value)
+```
 
 - CL対比: CL の `defstruct` / CLOS クラスに相当しますが、複数コンストラクタの直和型を持てます。
 - 実行結果: `(Branch (Leaf 1) (Leaf 2))` のような値が作れます。
@@ -555,7 +793,16 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
       (x Integer)
       (y Integer))
     (define (point-sum p) (+ (.x p) (.y p))))
+  ;; (point-sum (Point 1 2)) => 3
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defstruct point x y)
+(defun point-sum (p) (+ (point-x p) (point-y p)))
+(point-sum (make-point :x 1 :y 2)) ; => 3
+```
 
 - CL対比: CL `defstruct` のスロットアクセスに相当しますが、`.x` 自体が関数値として渡せます (`(map .x points)`)。
 - 実行結果: `(point-sum (Point 1 2))` は `3` です (`cs-point-sum` で確認済み)。
@@ -573,7 +820,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (define v (the (Vector Integer) [1 2 3]))
     ;; 空の可変ベクタから始める場合は vec:new を使う
     (define w (vec:new)))
+  ;; v は Vector (1 2 3)、w は空の可変ベクタ
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defparameter v (vector 1 2 3))
+(defparameter w (make-array 0 :adjustable t))
+```
 
 - CL対比: CL の配列に相当しますが、境界外アクセスは `Optional` で返る API があります。`vec:push!` / `vec:pop!` で末尾操作ができます。
 - 実行結果: `v` は要素数3のベクタです。文脈で型が決まらない場合は `(the (Vector Integer) [...])` のように制約します (既定では Seq になります、項目17・25)。
@@ -593,6 +848,13 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   ;; (coalton (progn (let (values s p) = (sum-and-product 3 4)) (+ s p)))
   ;; => 19
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun sum-and-product (x y) (values (+ x y) (* x y)))
+(multiple-value-bind (s p) (sum-and-product 3 4) (+ s p)) ; => 19
+```
 
 - CL対比: CL の `multiple-value-bind` に相当しますが、型に複数値の形が現れます。`Tuple` で包むと単一値になり、扱いが変わります。
 - 実行結果: 上の受け取りは `19` です。
@@ -615,7 +877,16 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
         ((Red) "red")
         ((Green) "green")
         ((Blue) "blue"))))
+  ;; (signal-name Green) => "green" 相当
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun signal-name (s)
+  (case s (red "red") (green "green") (blue "blue")))
+(signal-name 'green) ; => "green"
+```
 
 - CL対比: CL `ecase` / `typecase` に相当しますが、網羅性まで検査されます。
 - 実行結果: 対応する文字列が返ります (`cs-signal-name` で確認済み)。
@@ -632,7 +903,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     ((Some x) x)
     ((None) 0))
   ;; 誤り: (None 0) と書くと None という変数パターンになる
+  ;; Some なら中の値、None なら 0
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun f (opt) (if opt (car opt) 0)) ; CLではリスト構造で代用する例
+```
 
 - CL対比: CL のパターンマッチ的マクロには存在しない落とし穴です。
 - 実行結果: 誤った形でもコンパイルが通ることがあるため、特に注意が必要です。
@@ -651,7 +929,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
         (5 True)
         (7 True)
         (_ False))))
+  ;; (is-five-or-seven 5) => True
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun is-5-or-7 (x) (if (member x '(5 7)) t nil))
+(is-5-or-7 5) ; => T
+```
 
 - CL対比: CL `case` の定数パターンに相当します。
 - 実行結果: `5` と `7` でだけ `True` になります。
@@ -669,7 +955,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
       (match x
         ((Some (Some v)) (Some v))
         (_ None))))
+  ;; (flatten-opt (Some (Some 1))) => (Some 1)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun flatten-opt (x) (and x (car x))) ; CLではリスト構造で代用する例
+```
 
 - CL対比: CL `destructuring-bind` に相当する分解を条件付きで書けます。
 - 実行結果: `Some (Some 1)` は `Some 1` になり、それ以外は `None` です。
@@ -684,7 +977,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (declare first ((Tuple :a :b) -> :a))
     (define (first (Tuple a _)) a))
+  ;; (first (Tuple 1 "x")) => 1
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun first-pair (pair) (car pair))
+(first-pair (cons 1 "x")) ; => 1
+```
 
 - CL対比: CL の `destructuring-bind` を引数宣言の中で行う形です。
 - 実行結果: `(first (Tuple 1 "x"))` は `1` です (`cs-first` で確認済み)。
@@ -704,7 +1005,17 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
         ((Cons (Some _) _) "starts with Some")
         ((Cons (None) _) "starts with None")
         ((Nil) "empty"))))
+  ;; 空なら "empty"、先頭が Some なら "starts with Some"
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun describe-top (xs)
+  (cond ((null xs) "empty")
+        ((car xs) "starts with Some")
+        (t "starts with None")))
+```
 
 - CL対比: CL `cond` の節順序と同じ考え方ですが、到達可能性も検査対象になります。
 - 実行結果: 狭いパターンを先に書いた順に判定されます。
@@ -723,7 +1034,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (declare inc (Num :a => :a -> :a))
     (define (inc x) (+ x 1)))
+  ;; (inc 1) => 2
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun inc (x) (+ x 1))
+(inc 1) ; => 2
+```
 
 - CL対比: CL の `+` は任意引数ですが、Coalton の `+` はカリー化された2引数演算子です。
 - 実行結果: `(inc 1)` は `2`、浮動小数でも使えます。
@@ -738,7 +1057,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (define both-same (== 42 42))
     (define not-same (/= "a" "b")))
+  ;; both-same => True、not-same => True
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(equal 42 42) ; => T
+(string/= "a" "b") ; => T (CL の /= は数値専用)
+```
 
 - CL対比: CL `eql` / `equal` の代わりに、型ごとに定義された `==` を使います。
 - 実行結果: どちらも `True` です。
@@ -753,7 +1080,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (declare max-demo (Integer -> Integer))
     (define (max-demo n) (max n 7)))
+  ;; (max-demo 3) => 7
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun max-demo (n) (max n 7))
+(max-demo 3) ; => 7
+```
 
 - CL対比: CL の `max` は数値専用ですが、Coalton の `max` は `Ord` な型全般に効きます。
 - 実行結果: `(max-demo 3)` は `7` です (`cs-max-demo` で確認済み)。
@@ -770,7 +1105,16 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
     (repr :enum)
     (define-type Signal
       Red Green Blue))
+  ;; (show-as-string Red) => "Red"
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defun show-signal (s)
+  (case s (red "Red") (green "Green") (blue "Blue")))
+(show-signal 'red) ; => "Red"
+```
 
 - CL対比: CL の `print-object` 手書きに対して、派生で表示と等価性をまとめて得られます。
 - 実行結果: `show-as-string Red` は `"Red"` になります (`cs-show-signal` で確認済み)。
@@ -785,7 +1129,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (coalton-toplevel
     (define-class (Eq :a)
       (== (:a * :a -> Boolean))))
+  ;; 定義のみ (インスタンス側で使う)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defgeneric coalton-eq (a b))
+(defmethod coalton-eq ((a integer) (b integer)) (= a b))
+```
 
 - CL対比: CL のジェネリック関数 (`defgeneric`) に相当しますが、インスタンス選択は型で決まります。
 - 実行結果: 自作クラスのメソッドは通常の関数と同じ名前空間で使えます。
@@ -808,6 +1160,12 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   ;; => 1
   ```
 
+- Common Lisp 対比コード:
+
+```lisp
+(+ 1 2) ; => 3 (CL REPL でも同じ式を打つだけ)
+```
+
 - CL対比: CL REPL に式をそのまま打つ感覚に近いですが、前置きが必要です。定義済みの名前も `(coalton name)` で参照します。
 - 実行結果: 結果は CL の値として返ります。
 - 間違いやすい点: `(coalton ...)` なしで `(fst p)` などを打つこと。動作に依存せず、必ず包みます。
@@ -821,7 +1179,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   (in-package #:coalton-user)
   (coalton-toplevel
     (define greeting "hello"))
+  ;; greeting => "hello"
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defparameter greeting "hello")
+greeting ; => "hello"
+```
 
 - CL対比: CL のフォーム単位評価と違い、Coalton ではブロックが翻訳単位です。
 - 実行結果: ブロック内の定義がまとめて環境に入ります。
@@ -839,7 +1205,14 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   ;; * -> (* -> *)
   ;; 生成されたコードを確認したいときは coalton-toplevel の代わりに:
   ;; (pprint-coalton-codegen (define (add2 x) (+ x 2)))
+  ;; 型表示のみ (値ではない)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(type-of 1) ; => INTEGER (CL の型表示で、Coalton の型ではない)
+```
 
 - CL対比: CL `describe` の型情報版です。推論結果の確認に使います。表示の矢印は Unicode の `→` になることがあります。生成コードの確認は `pprint-coalton-codegen` (および `-ast` / `-types` 版) が公式の入口です。
 - 実行結果: 型変数の表記は現行の `:A` 形式で表示されます。エイリアスを含む表示は `set-type-printing-mode` で `:types` / `:aliases` / `:types-and-aliases` を切り替えられます。
@@ -857,7 +1230,15 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
                       (#:vec #:coalton/vector)))
   (in-package #:my-package)
   (named-readtables:in-readtable coalton:coalton)
+  ;; 定義のみ
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(defpackage #:my-package
+  (:use #:cl)) ; Coalton では #:coalton と #:coalton-prelude を使う
+```
 
 - CL対比: CL パッケージとほぼ同じですが、前提パッケージが違います。CL 記号は `cl:` で修飾します。
 - 実行結果: `str:substring?` のようにライブラリ関数が呼べます。
@@ -892,7 +1273,14 @@ Coalton は通常の Lisp コードとしてデバッグします。スタック
     (define (bit-length n)
       (lisp (-> UFix) (n)
         (cl:integer-length n))))
+  ;; (bit-length 9) => 4
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(integer-length 9) ; => 4 (CL 関数を直接呼ぶ)
+```
 
 - CL対比: FFI のような逃げ道です。型の保証は宣言した戻り型への信頼に寄ります。
 - 実行結果: `(bit-length 9)` は `4` です (`cs-bit-length` で確認済み)。
@@ -908,7 +1296,15 @@ Coalton は通常の Lisp コードとしてデバッグします。スタック
     (repr :enum)
     (define-type Mode
       Development Release))
+  ;; 定義のみ (Development / Release)
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(deftype mode () '(member development release))
+(defparameter current-mode 'development)
+```
 
 - CL対比: CL の表現指定に相当し、`:enum` はシンボル値として表され割当てがありません。
 - 実行結果: 列挙の `match` は CL の `case` 的なジャンプ表になります。
@@ -924,7 +1320,14 @@ Coalton は通常の Lisp コードとしてデバッグします。スタック
   ;; (my-package:cs-add2 3)  ; => 5
   ;; 関数値を CL から呼びたいとき:
   ;; (coalton:call-coalton-function f arg)
+  ;; (my-package:cs-add2 3) => 5
   ```
+
+- Common Lisp 対比コード:
+
+```lisp
+(my-package:cs-add2 3) ; => 5 (Coalton の公開関数を CL から直接呼ぶ)
+```
 
 - CL対比: FFI のような別プロセス境界ではなく、同一イメージ内の関数呼び出しです。
 - 実行結果: 本例集の関数はすべて CL からそのまま呼べます (`tests/run.lisp`)。
