@@ -1,0 +1,6 @@
+*.fasl
+*.lib
+*.dfsl
+*.*.*
+build/
+coalton-cache/

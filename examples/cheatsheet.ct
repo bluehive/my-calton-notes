@@ -1,0 +1,263 @@
+;;;; Coalton 日本語チートシート50項目に対応する実行可能な例集
+;;;;
+;;;; 対応表は docs/cheatsheet-50.md を参照。
+;;;; ここでは型検査を通る最小の断片だけを集め、tests/run.lisp から
+;;;; Common Lisp 側で値を確認できるようにしている。
+
+(defpackage #:my-calton-notes
+  (:use #:coalton #:coalton-prelude)
+  (:local-nicknames (#:str #:coalton/string)
+                    (#:lst #:coalton/list)
+                    (#:vec #:coalton/vector))
+  (:export #:cs-x #:cs-y #:cs-add2 #:cs-inc-all #:cs-let-demo
+           #:cs-sum-tuple #:cs-grade #:cs-id #:cs-first #:cs-add4
+           #:cs-evens #:cs-fold-left #:cs-sum-list #:cs-signal-name
+           #:cs-tree-sum #:cs-point-sum #:cs-head-or #:cs-optional-map
+           #:cs-result-demo #:cs-is-eql #:cs-show-signal #:cs-max-demo
+           #:cs-pair-values #:cs-cat #:cs-half-int #:cs-score-label
+           #:cs-bit-length #:cs-format-pair #:cs-bool-demo
+           #:cs-repr-enum-demo))
+
+(in-package #:my-calton-notes)
+
+(named-readtables:in-readtable coalton:coalton)
+
+;;; ---- 基本構文 (項目1-8) ----
+(coalton-toplevel
+  (declare cs-x Integer)
+  (define cs-x 5)
+
+  (declare cs-y Integer)
+  (define cs-y (+ cs-x 1))
+
+  (declare cs-add2 (Integer -> Integer))
+  (define (cs-add2 x)
+    (+ x 2))
+
+  ;; フラット let による逐次束縛 (公式ガイド準拠: 後続束縛を初期化式で参照しない)
+  (declare cs-let-demo (Void -> Integer))
+  (define (cs-let-demo)
+    (let y = 2)
+    (let x = (+ y 1))
+    (+ x y))
+
+  ;; フラット let: 本体の先頭でパターンを束縛する新記法
+  (declare cs-sum-tuple ((Tuple Integer Integer) -> Integer))
+  (define (cs-sum-tuple t)
+    (let (Tuple a b) = t)
+    (+ a b))
+
+  (declare cs-grade (Integer -> String))
+  (define (cs-grade n)
+    (cond ((>= n 90) "A")
+          ((>= n 80) "B")
+          (True "C")))
+
+  (declare cs-inc-all ((List Integer) -> (List Integer)))
+  (define (cs-inc-all xs)
+    (map (fn (x) (+ x 1)) xs))
+
+  ;; 型変数 :a
+  (declare cs-id (:a -> :a))
+  (define (cs-id x)
+    x)
+
+  ;; 関数引数のパターン
+  (declare cs-first ((Tuple :a :b) -> :a))
+  (define (cs-first (Tuple a _))
+    a)
+
+  ;; compose (関数合成)
+  (declare cs-add4 (Integer -> Integer))
+  (define (cs-add4 x)
+    ((compose cs-add2 cs-add2) x))
+
+  ;; filter
+  (declare cs-evens ((List Integer) -> (List Integer)))
+  (define (cs-evens xs)
+    (filter (fn (x) (== 0 (mod x 2))) xs))
+
+  ;; fold-left を末尾再帰 (rec) で自前実装する
+  (declare cs-fold-left ((Integer * Integer -> Integer) * Integer * (List Integer) -> Integer))
+  (define (cs-fold-left f init xs)
+    (rec % ((acc init)
+            (rest xs))
+      (match rest
+        ((Nil) acc)
+        ((Cons x more) (% (f acc x) more)))))
+
+  (declare cs-sum-list ((List Integer) -> Integer))
+  (define (cs-sum-list xs)
+    (cs-fold-left + 0 xs)))
+
+;;; ---- 型システム (項目9-16) ----
+(coalton-toplevel
+  ;; / は Dividable 型クラスの演算。Fraction 経由で正確に割り、floor で整数化する
+  (declare cs-half-int (Integer -> Integer))
+  (define (cs-half-int n)
+    (floor (the Fraction (/ (fromInt n) 2))))
+
+  (define-type-alias CsScore Integer)
+
+  (declare cs-score-label (CsScore -> String))
+  (define (cs-score-label n)
+    (into n))
+
+  (declare cs-bool-demo (Void -> (Tuple3 Boolean String Unit)))
+  (define (cs-bool-demo)
+    (Tuple3 True "hi" Unit))
+
+  (declare cs-cat (String * String -> String))
+  (define (cs-cat a b)
+    (<> a b)))
+
+;;; ---- データ構造と型クラス (項目25-43) ----
+(coalton-toplevel
+  (derive Eq Show)
+  (repr :enum)
+  (define-type CsSignal
+    Red
+    Green
+    Blue)
+
+  (declare cs-signal-name (CsSignal -> String))
+  (define (cs-signal-name s)
+    (match s
+      ((Red) "red")
+      ((Green) "green")
+      ((Blue) "blue")))
+
+  (declare cs-repr-enum-demo (Void -> String))
+  (define (cs-repr-enum-demo)
+    (cs-signal-name Green))
+
+  (declare cs-show-signal (CsSignal -> String))
+  (define (cs-show-signal s)
+    (show-as-string s))
+
+  (define-type (CsTree :a)
+    (Leaf :a)
+    (Branch (CsTree :a) (CsTree :a)))
+
+  (declare cs-tree-sum (Num :a => (CsTree :a) -> :a))
+  (define (cs-tree-sum t)
+    (match t
+      ((Leaf x) x)
+      ((Branch l r) (+ (cs-tree-sum l) (cs-tree-sum r)))))
+
+  (define-struct CsPoint
+    (x Integer)
+    (y Integer))
+
+  (declare cs-point-sum (CsPoint -> Integer))
+  (define (cs-point-sum p)
+    (+ (.x p) (.y p)))
+
+  ;; Optional: コンストラクタは Some / None。型名は Option ではなく Optional
+  (declare cs-head-or ((List Integer) -> Integer))
+  (define (cs-head-or xs)
+    (match xs
+      ((Cons x _) x)
+      ((Nil) 0)))
+
+  (declare cs-optional-map ((:a -> :b) * (Optional :a) -> (Optional :b)))
+  (define (cs-optional-map f x)
+    (match x
+      ((Some v) (Some (f v)))
+      ((None) None)))
+
+  ;; Result: (Result エラー型 成功値型) の順に注意
+  (declare cs-result-demo (Boolean -> (Result String Integer)))
+  (define (cs-result-demo success)
+    (if success
+        (Ok 42)
+        (Err "ng")))
+
+  (declare cs-is-eql (Eq :a => (:a * :a -> String)))
+  (define (cs-is-eql a b)
+    (if (== a b)
+        "equal"
+        "not equal"))
+
+  (declare cs-max-demo (Integer -> Integer))
+  (define (cs-max-demo n)
+    (max n 7)))
+
+;;; ---- Lisp 連携 (項目48-50) ----
+(coalton-toplevel
+  ;; lisp は型検査を迂回する。小さな境界関数に限定する
+  (declare cs-bit-length (Integer -> UFix))
+  (define (cs-bit-length n)
+    (lisp (-> UFix) (n)
+      (cl:integer-length n)))
+
+  (declare cs-format-pair (Integer * String -> String))
+  (define (cs-format-pair x label)
+    (lisp (-> String) ((num x) (str label))
+      (cl:format cl:nil "~A: ~D" str num))))
+
+;;; ---- Tuple 値の確認用 (項目26) ----
+(coalton-toplevel
+  (declare cs-pair-values (Void -> (Tuple Integer Integer)))
+  (define (cs-pair-values)
+    (Tuple 1 2)))
+
+;;; ---- テスト用ヘルパー (CL 側では Coalton テンプレート式を評価せず、
+;;;      構築から比較まで Coalton 内で閉じて整数/文字列/Boolean で返す) ----
+(coalton-toplevel
+  (declare cs-sum-pair34 (Void -> Integer))
+  (define (cs-sum-pair34)
+    (cs-sum-tuple (Tuple 3 4)))
+
+  (declare cs-first-demo (Void -> Integer))
+  (define (cs-first-demo)
+    (cs-first (Tuple 1 "a")))
+
+  (declare cs-tree-sum-demo (Void -> Integer))
+  (define (cs-tree-sum-demo)
+    (cs-tree-sum (Branch (Leaf 2) (Leaf 3))))
+
+  (declare cs-point-sum-demo (Void -> Integer))
+  (define (cs-point-sum-demo)
+    (cs-point-sum (CsPoint 2 3)))
+
+  (declare cs-result-ok-int (Void -> Integer))
+  (define (cs-result-ok-int)
+    (match (cs-result-demo True)
+      ((Ok n) n)
+      ((Err _) 0)))
+
+  (declare cs-result-err-int (Void -> Integer))
+  (define (cs-result-err-int)
+    (match (cs-result-demo False)
+      ((Ok _) 0)
+      ((Err _) 9)))
+
+  (declare cs-optional-map-demo (Void -> Integer))
+  (define (cs-optional-map-demo)
+    (match (cs-optional-map cs-add2 (Some 1))
+      ((Some n) n)
+      ((None) 0)))
+
+  (declare cs-bool-fst (Void -> Boolean))
+  (define (cs-bool-fst)
+    (match (cs-bool-demo)
+      ((Tuple3 b _ _) b)))
+
+  ;; cs-is-eql は Eq 制約を持つため CL からは辞書引数込みでしか呼べない。
+  ;; Coalton 内で閉じて文字列で返すヘルパー経由で確認する
+  (declare cs-is-eql-demo (Void -> String))
+  (define (cs-is-eql-demo)
+    (cs-is-eql 1 1))
+
+  (declare cs-is-eql-ne-demo (Void -> String))
+  (define (cs-is-eql-ne-demo)
+    (cs-is-eql 1 2))
+
+  (declare cs-signal-name-red (Void -> String))
+  (define (cs-signal-name-red)
+    (cs-signal-name Red))
+
+  (declare cs-show-red (Void -> String))
+  (define (cs-show-red)
+    (show-as-string Red)))

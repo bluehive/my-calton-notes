@@ -1,0 +1,57 @@
+# my-calton-notes
+
+Coalton 日本語チートシート50項目・Common Lisp 比較付き
+
+Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と見比べながら
+学ぶための日本語資料です。リポジトリ名は依頼どおり `my-calton-notes` とし、
+言語名は Coalton です。
+
+## 内容
+
+- [`docs/cheatsheet-50.md`](docs/cheatsheet-50.md) — 50項目のチートシート
+  (基本構文8、型システム8、関数型操作8、データ構造8、パターンマッチ6、
+  型クラス5、REPL・開発4、Lisp連携3)。各項目に日本語の説明、Coalton のコード例、
+  Common Lisp との対比、実行結果、よくある間違いを付けています。
+- [`examples/cheatsheet.ct`](examples/cheatsheet.ct) — チートシートに対応する
+  実行可能な Coalton の例集。型検査を通る断片に絞っています。
+- [`tests/run.lisp`](tests/run.lisp) — 例集をロードして戻り値を確認する検証スクリプト。
+
+公式の [Coalton language guide](https://github.com/coalton-lang/coalton/blob/main/docs/manual/site/topics/language-guide.md)
+(main) を正として、自動カリー化がないこと、零引数関数は `(Void -> T)`、
+`forall` のスコープ内型変数、キーワード引数の型、コレクションビルダは既定で `Seq`、
+複数値 `values` と `Tuple` の区別などを本文と付録に取り込んでいます。
+Coalton 0.2 系の新しい構文は、旧資料の書き方 (`'a` 型変数、括弧のない
+`None` パターン、`Option` という呼び名、フラットな属性の位置など) と区別して表にまとめています。
+
+## 使い方 (SLIME + REPL)
+
+1. SBCL に Quicklisp で `coalton` を入れておく (`(ql:quickload :coalton)` で確認)。
+2. Emacs の SLIME で接続し、`(in-package #:coalton-user)` とする。
+3. `examples/cheatsheet.ct` をロードする。定義ブロックは `coalton-toplevel` ごと評価します。
+4. 各項目のコード断片を `(coalton ...)` で1つずつ試します。
+
+## 例集の検証
+
+リポジトリのルートで:
+
+```sh
+sbcl --script tests/run.lisp
+```
+
+ローカルの Coalton ソースを使う場合は `COALTON_DIR` を指定します:
+
+```sh
+COALTON_DIR=/path/to/coalton sbcl --script tests/run.lisp
+```
+
+全チェックが `ok` になり、最後に `ALL OK` が表示されれば一致しています。
+
+## ライセンス
+
+BSD 2-Clause License です。詳細は [`LICENSE`](LICENSE) を参照してください。
+
+## 参考
+
+- Coalton 公式ドキュメント / リファレンス: <https://coalton-lang.github.io/>
+- Coalton language guide: <https://github.com/coalton-lang/coalton/blob/main/docs/manual/site/topics/language-guide.md>
+- Coalton debugging: <https://github.com/coalton-lang/coalton/blob/main/docs/manual/site/topics/debugging.md>
