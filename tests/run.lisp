@@ -51,6 +51,7 @@
 (check "cs-y" 6 my-calton-notes::cs-y)
 (check "cs-add2" 5 (my-calton-notes::cs-add2 3))
 (check "cs-inc-all" '(2 3 4) (my-calton-notes::cs-inc-all '(1 2 3)))
+(check "cs-inc-all-short" '(2 3 4) (my-calton-notes::cs-inc-all-short '(1 2 3)))
 (check "cs-let-demo" 5 (my-calton-notes::cs-let-demo))
 (check "cs-sum-pair34" 7 (my-calton-notes::cs-sum-pair34))
 (check "cs-grade 95" "A" (my-calton-notes::cs-grade 95))

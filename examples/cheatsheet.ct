@@ -57,6 +57,11 @@
   (define (cs-inc-all xs)
     (map (fn (x) (+ x 1)) xs))
 
+  ;; 短縮形 ƒ: ファイル先頭で coalton リードテーブルを有効化しているため読める
+  (declare cs-inc-all-short ((List Integer) -> (List Integer)))
+  (define (cs-inc-all-short xs)
+    (map ƒx.(+ x 1) xs))
+
   ;; 型変数 :a
   (declare cs-id (:a -> :a))
   (define (cs-id x)
