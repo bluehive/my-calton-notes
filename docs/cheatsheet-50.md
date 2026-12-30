@@ -1316,7 +1316,7 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
 
   ```lisp
   (coalton-toplevel
-    (derive Eq Show)
+    (derive Eq Ord Show)
     (repr :enum)
     (define-type Signal
       Red Green Blue))
@@ -1352,8 +1352,8 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
 - Common Lisp 対比コード:
 
 ```lisp
-(defgeneric coalton-eq (a b))
-(defmethod coalton-eq ((a integer) (b integer)) (= a b))
+(defgeneric label (value))
+(defmethod label ((value integer)) (write-to-string value))
 ```
 
 - CL対比: CL のジェネリック関数 (`defgeneric`) に相当しますが、インスタンス選択は型で決まります。
@@ -1605,7 +1605,7 @@ Coalton は通常の Lisp コードとしてデバッグします。スタック
 
 **この節の確認 (Review)**
 
-1. (lisp が型検査を迂回する範囲はどこまでか 内部は型検査されないため、戻り型を宣言で固定した小さな境界に限る (項目48))
+1. (lisp が型検査を迂回する範囲はどこまでか 本体は Coalton の型検査対象外。戻り型を明記し、小さな境界に限定する (SBCL では通常、戻り型の実行時検査も行われる) (項目48))
 
 <details>
 <summary>答え</summary>
