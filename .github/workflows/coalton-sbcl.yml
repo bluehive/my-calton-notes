@@ -1,0 +1,37 @@
+name: Coalton SBCL tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  sbcl-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out notes
+        uses: actions/checkout@v4
+
+      - name: Install SBCL and bootstrap Quicklisp
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sbcl curl git
+          curl -fsSL https://beta.quicklisp.org/quicklisp.lisp -o "$RUNNER_TEMP/quicklisp.lisp"
+          sbcl --non-interactive \
+            --load "$RUNNER_TEMP/quicklisp.lisp" \
+            --eval '(quicklisp-quickstart:install)' \
+            --quit
+
+      - name: Check out current Coalton main
+        uses: actions/checkout@v4
+        with:
+          repository: coalton-lang/coalton
+          ref: main
+          path: coalton-upstream
+
+      - name: Run examples and assertions with SBCL
+        env:
+          COALTON_DIR: ${{ github.workspace }}/coalton-upstream
+        run: sbcl --script tests/run.lisp
