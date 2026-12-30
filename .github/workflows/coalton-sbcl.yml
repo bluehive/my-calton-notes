@@ -31,6 +31,13 @@ jobs:
           ref: main
           path: coalton-upstream
 
+      - name: Install upstream Coalton dependencies
+        run: |
+          sbcl --non-interactive \
+            --load "$HOME/quicklisp/setup.lisp" \
+            --eval '(ql:quickload `("alexandria" "concrete-syntax-tree" "eclector" "eclector-concrete-syntax-tree" "named-readtables" "trivial-gray-streams" "float-features" "trivial-garbage"))' \
+            --quit
+
       - name: Run examples and assertions with SBCL
         env:
           COALTON_DIR: ${{ github.workspace }}/coalton-upstream
