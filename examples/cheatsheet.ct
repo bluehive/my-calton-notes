@@ -16,7 +16,7 @@
            #:cs-result-demo #:cs-is-eql #:cs-show-signal #:cs-max-demo
            #:cs-pair-values #:cs-cat #:cs-half-int #:cs-score-label
            #:cs-bit-length #:cs-format-pair #:cs-bool-demo
-           #:cs-repr-enum-demo))
+           #:cs-repr-enum-demo #:cs-let-forward-demo #:cs-signal-order-demo))
 
 (in-package #:my-calton-notes)
 
@@ -40,6 +40,13 @@
     (let y = 2)
     (let x = (+ y 1))
     (+ x y))
+
+  ;; ブロック let は再帰的並列束縛。後続の y を x の初期化式から参照できる
+  (declare cs-let-forward-demo (Void -> Integer))
+  (define (cs-let-forward-demo)
+    (let ((x (+ y 1))
+          (y 2))
+      (+ x y)))
 
   ;; フラット let: 本体の先頭でパターンを束縛する新記法
   (declare cs-sum-tuple ((Tuple Integer Integer) -> Integer))
@@ -118,7 +125,7 @@
 
 ;;; ---- データ構造と型クラス (項目25-43) ----
 (coalton-toplevel
-  (derive Eq Show)
+  (derive Eq Ord Show)
   (repr :enum)
   (define-type CsSignal
     Red
@@ -135,6 +142,10 @@
   (declare cs-repr-enum-demo (Void -> String))
   (define (cs-repr-enum-demo)
     (cs-signal-name Green))
+
+  (declare cs-signal-order-demo (Void -> Boolean))
+  (define (cs-signal-order-demo)
+    (< Red Green))
 
   (declare cs-show-signal (CsSignal -> String))
   (define (cs-show-signal s)
