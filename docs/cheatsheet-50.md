@@ -50,6 +50,8 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
 
 本書は、確認時点の Coalton 公式リポジトリ `main` ブランチにある Language Guide を参照基準とします。特定のリリース番号に固定した互換性保証ではありません。公式マニュアルと実際の処理系が異なる場合は、利用する処理系のソース・テスト結果を優先してください。
 
+2026-12-30 時点の参照先は [公式 Language Guide](https://github.com/coalton-lang/coalton/blob/main/docs/manual/site/topics/language-guide.md) です。確認時の公式 `main` の HEAD は `9197813d0ab329ed99aff8cc6d2f179bfd16f0f3` です。
+
 古い記事や他言語 (Haskell / Scheme) の資料を持ち込むと混同しやすい箇所を、先に表にします。本書のコードは公式 main のガイドに記載された現行表記に統一しています。
 
 | 論点 | 現行 (本書の書き方) | 旧資料・他言語で見かける書き方 | 備考 |
