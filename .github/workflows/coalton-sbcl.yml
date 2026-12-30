@@ -41,4 +41,6 @@ jobs:
       - name: Run examples and assertions with SBCL
         env:
           COALTON_DIR: ${{ github.workspace }}/coalton-upstream
-        run: sbcl --script tests/run.lisp
+        run: |
+          echo "Coalton upstream HEAD: $(git -C coalton-upstream rev-parse HEAD)"
+          sbcl --script tests/run.lisp

@@ -50,7 +50,7 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
 
 本書は、確認時点の Coalton 公式リポジトリ `main` ブランチにある Language Guide を参照基準とします。特定のリリース番号に固定した互換性保証ではありません。公式マニュアルと実際の処理系が異なる場合は、利用する処理系のソース・テスト結果を優先してください。
 
-2026-12-30 時点の参照先は [公式 Language Guide](https://github.com/coalton-lang/coalton/blob/main/docs/manual/site/topics/language-guide.md) です。確認時の公式 `main` の HEAD は `9197813d0ab329ed99aff8cc6d2f179bfd16f0f3` です。
+2026-12-30 時点の参照先は [公式 Language Guide](https://github.com/coalton-lang/coalton/blob/main/docs/manual/site/topics/language-guide.md) です。初回確認時の公式 `main` の HEAD は `9197813d0ab329ed99aff8cc6d2f179bfd16f0f3` で、2026-12-31 の再確認時は `bf9bf3bbcdf05dd2c232f5f043848e4b64dc5aed` でした。両者の差分は Mine の CI・ランタイム関連3ファイルのみで、言語仕様と例集の意味に変更はありません。
 
 古い記事や他言語 (Haskell / Scheme) の資料を持ち込むと混同しやすい箇所を、先に表にします。本書のコードは公式 main のガイドに記載された現行表記に統一しています。
 
@@ -64,7 +64,7 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
 | 等価比較 | `==` / `/=` | `eql` / `=` / CL の `/=` (数値専用) | 項目40 |
 | 無名関数 | `fn` | `lambda` (CL) | 項目5 |
 | 局所束縛 | ブロック `let ((x e) ...)` とフラットな `(let p = e)` の2形 | CL `let` / `let*` の読み替え | フラット形は本体内での逐次束縛。項目6・7 |
-| 列挙型の属性 | 直前の `(derive Eq Show)` / `(repr :enum)` | 型定義の中に書く流儀 | 属性は定義の直前に置く。項目42・49 |
+| 列挙型の属性 | 直前の `(derive Eq Ord Show)` / `(repr :enum)` | 型定義の中に書く流儀 | 属性は定義の直前に置く。項目42・49 |
 | 複数値 | `(values ...)` とフラット束縛 `(let (values a b) = e)` | CL `multiple-value-bind` の読み替え | 項目32 |
 
 > 版数・互換性について: 本書は特定の Coalton リリース番号ではなく、公式リポジトリ `main` ブランチの Language Guide を参照して更新します。`main` は開発中の内容を含み、リリース版と常に一致するとは限りません。

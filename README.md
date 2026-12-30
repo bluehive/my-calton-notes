@@ -16,12 +16,18 @@ Common Lisp (CL) に埋め込まれる静的型付け言語 Coalton を、CL と
   実行可能な Coalton の例集。型検査を通る断片に絞っています。
 - [`tests/run.lisp`](tests/run.lisp) — 例集をロードして戻り値を確認する検証スクリプト。
 
-公式の [Coalton language guide](https://github.com/coalton-lang/coalton/blob/main/docs/manual/site/topics/language-guide.md)
-(main) を正として、自動カリー化がないこと、零引数関数は `(Void -> T)`、
+公式リポジトリ `main` ブランチの [Coalton language guide](https://github.com/coalton-lang/coalton/blob/main/docs/manual/site/topics/language-guide.md)
+を参照基準とし、自動カリー化がないこと、零引数関数は `(Void -> T)`、
 `forall` のスコープ内型変数、キーワード引数の型、コレクションビルダは既定で `Seq`、
-複数値 `values` と `Tuple` の区別などを本文と付録に取り込んでいます。
-公式リポジトリ `main` ブランチの Language Guide を参照基準とし、旧資料の書き方 (`'a` 型変数、括弧のない
-`None` パターン、`Option` という呼び名、フラットな属性の位置など) と区別して表にまとめています。特定リリースへの固定・互換性保証ではありません。
+複数値 `values` と `Tuple` の区別などを本文と付録に取り込んでいます。旧資料の書き方
+(`'a` 型変数、括弧のない `None` パターン、`Option` という呼び名、フラットな属性の位置など)
+とも区別して表にまとめています。特定リリースへの固定・互換性保証ではありません。
+
+版表記の方針と棚卸し結果は [`docs/migration-audit-issue4.md`](docs/migration-audit-issue4.md) にまとめています。
+Coalton 処理系本体と IDE「Mine」の版は別物です。公式リポジトリのリリースタグは `mine-v0.4.0` など
+Mine の版番号であり、Coalton 0.4 という単独リリースは確認されていません。
+GitHub Wiki (<https://github.com/bluehive/my-calton-notes/wiki>) は別リポジトリとして管理し、
+本体と同じ参照基準に合わせています。
 
 ## 使い方 (SLIME + REPL)
 
