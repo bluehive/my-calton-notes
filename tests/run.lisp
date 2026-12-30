@@ -48,6 +48,7 @@
   (check label t (if actual t nil)))
 
 ;; 値は examples/cheatsheet.ct の Coalton 関数 / 変数 (内部シンボル経由)
+;; block let の依存順解決と derive Ord の動作もここで確認する。
 (check "cs-y" 6 my-calton-notes::cs-y)
 (check "cs-add2" 5 (my-calton-notes::cs-add2 3))
 (check "cs-inc-all" '(2 3 4) (my-calton-notes::cs-inc-all '(1 2 3)))
